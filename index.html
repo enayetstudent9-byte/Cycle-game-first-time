@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="theme-color" content="#0b1015">
+<title>পাহাড়ি সাইকেল রাইড</title>
+<meta name="claude:search" content="A first-person 3D road-bike riding game. Ride a drop-bar bicycle down a winding mountain road and through a long tunnel while cars drive past in both lanes. POV view shows both hands on the handlebars; left and right on-screen handlebar buttons steer. Bengali interface, dark glass HUD with speedometer, minimap, gears and stamina. Similar to a cycling simulator or downhill bike game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--glass:rgba(18,24,32,.46);--glass2:rgba(255,255,255,.10);--line:rgba(255,255,255,.22);--txt:#f2f5f8;--dim:#aeb9c4;--acc:#ff8a2a;--acc2:#35d0ff;--ok:#4ade80;--bad:#ff4d4d;--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0b1015;overflow:hidden;font-family:'Hind Siliguri','Noto Sans Bengali','Kalpurush',system-ui,sans-serif;color:var(--txt);touch-action:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);border-radius:18px}
+.hidden{display:none!important}
+/* overlays */
+#loading,#menu,#pause{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;background:radial-gradient(ellipse at 50% 30%,rgba(20,36,52,.55),rgba(5,8,12,.92))}
+#loading .card,#menu .card,#pause .card{width:min(560px,100%);padding:26px 26px 22px;max-height:94vh;overflow:auto}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px;font-weight:700;letter-spacing:.2px}h1 small{display:block;font:600 13px 'Rajdhani',sans-serif;letter-spacing:3px;color:var(--acc);text-transform:uppercase;margin-bottom:6px}
+p.sub{margin:0 0 16px;color:var(--dim);font-size:15px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:14px 0 8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ffd166);transition:width .25s}
+.row{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}.row>label{min-width:84px;color:var(--dim);font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:1px solid var(--line);background:var(--glass2);color:var(--txt);padding:8px 13px;border-radius:12px;font:500 15px inherit;font-family:inherit;cursor:pointer}.seg button.on{background:linear-gradient(180deg,rgba(255,138,42,.9),rgba(230,100,10,.9));border-color:rgba(255,200,140,.7);color:#fff;box-shadow:0 0 18px rgba(255,138,42,.35)}
+input[type=range]{accent-color:var(--acc);width:170px}
+.go{width:100%;margin-top:8px;border:0;padding:14px;border-radius:16px;font:700 19px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ff9a3c,#ee6a0c);box-shadow:0 8px 24px rgba(238,106,12,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+.go:active{transform:scale(.985)}.go.sec{background:var(--glass2);box-shadow:none;border:1px solid var(--line);font-size:16px;font-weight:600}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;color:var(--dim);margin-top:14px}.keys b{color:var(--txt);font-weight:600;font-family:'Rajdhani',sans-serif;font-size:14px;letter-spacing:.5px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#speed{position:absolute;left:calc(14px + var(--safe-l));top:calc(12px + var(--safe-t));padding:10px 16px 10px;min-width:150px}
+#speed .v{font:700 54px/1 'Rajdhani',sans-serif;letter-spacing:1px;font-variant-numeric:tabular-nums}#speed .u{font:600 13px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:2px;margin-left:4px}
+#speed .sub{display:flex;gap:12px;font:600 14px 'Rajdhani',sans-serif;color:var(--dim);margin-top:3px;flex-wrap:wrap}#speed .sub b{color:var(--txt)}
+#spdbar{height:5px;border-radius:9px;background:rgba(255,255,255,.14);margin-top:7px;overflow:hidden}#spdbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ade80,#facc15,#ff4d4d)}
+#right{position:absolute;right:calc(14px + var(--safe-r));top:calc(12px + var(--safe-t));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#map{width:148px;height:148px;padding:0;overflow:hidden}#map canvas{width:100%;height:100%;display:block}
+#stats{padding:8px 14px;font:600 14px 'Rajdhani',sans-serif;color:var(--dim);text-align:right;line-height:1.5}#stats b{color:var(--txt);font-size:16px}
+#vitals{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));padding:8px 16px;display:flex;gap:16px;align-items:center;font:600 14px 'Rajdhani',sans-serif;color:var(--dim)}
+#vitals .meter{width:110px;height:7px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}#vitals .meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#35d0ff,#4ade80)}
+#vitals b{color:var(--txt)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;font:700 30px 'Hind Siliguri';text-shadow:0 2px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}#toast small{display:block;font:500 16px 'Hind Siliguri';color:#ffd9b0}
+#tip{position:absolute;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);padding:6px 14px;font:500 14px 'Hind Siliguri';color:var(--dim);transition:opacity .5s}
+#crash{position:fixed;inset:0;pointer-events:none;z-index:9;background:radial-gradient(ellipse at center,rgba(120,0,0,0) 30%,rgba(160,0,0,.75) 100%);opacity:0;transition:opacity .25s}
+#fade{position:fixed;inset:0;pointer-events:none;z-index:40;background:#000;opacity:0;transition:opacity .5s}
+#vign{position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.35) 100%)}
+#speedfx{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(255,255,255,.10) 100%)}
+/* touch controls */
+#ctl{position:fixed;inset:0;pointer-events:none;z-index:20}
+.cbtn{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:transform .08s,box-shadow .12s,background .12s;color:var(--txt);font:700 13px 'Hind Siliguri';flex-direction:column}
+.cbtn.glass{border-radius:50%}
+body.playing .glass:not(.card){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,20,28,.60)}
+.cbtn.down{transform:scale(.93);background:rgba(255,138,42,.38);box-shadow:0 0 26px rgba(255,138,42,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+.handle{width:clamp(88px,15vw,124px);height:clamp(88px,15vw,124px);bottom:calc(14px + var(--safe-b))}
+#hL{left:calc(14px + var(--safe-l))}#hR{right:calc(14px + var(--safe-r))}
+.handle svg{width:84%;height:84%;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.cbtn.mid{width:clamp(58px,9vw,76px);height:clamp(58px,9vw,76px)}
+#bPedal{right:calc(clamp(110px,18vw,146px) + var(--safe-r));bottom:calc(22px + var(--safe-b));width:clamp(70px,11vw,92px);height:clamp(70px,11vw,92px);background:linear-gradient(180deg,rgba(255,138,42,.55),rgba(220,90,10,.45))}
+#bBrake{left:calc(clamp(110px,18vw,146px) + var(--safe-l));bottom:calc(22px + var(--safe-b));width:clamp(70px,11vw,92px);height:clamp(70px,11vw,92px);background:linear-gradient(180deg,rgba(255,77,77,.5),rgba(190,30,30,.42))}
+#gear{position:absolute;right:calc(14px + var(--safe-r));bottom:calc(clamp(100px,17vw,138px) + 26px + var(--safe-b));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#gear .cbtn{position:static;width:46px;height:46px;font-size:20px}
+#aux{position:absolute;left:calc(14px + var(--safe-l));bottom:calc(clamp(100px,17vw,138px) + 26px + var(--safe-b));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#aux .cbtn{position:static;width:46px;height:46px;font-size:12px}
+#topbtns{position:absolute;left:50%;transform:translateX(-50%);top:calc(48px + var(--safe-t));display:flex;gap:8px;pointer-events:auto}
+#topbtns .cbtn{position:static;width:42px;height:42px;font-size:11px}
+.lbl{font-size:11px;color:var(--dim);margin-top:-2px}
+.cbtn svg.ic{width:26px;height:26px}
+@media (max-height:480px){#speed .v{font-size:40px}#map{width:112px;height:112px}#toast{font-size:24px}}
+@media (max-width:640px) and (min-height:481px){#speed{min-width:120px}#speed .v{font-size:40px}#map{width:110px;height:110px}#vitals{display:none}}
+
+@media (max-height:480px){
+ #menu .card{width:min(820px,100%);padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+ #menu .card h1,#menu .card .sub,#menu .card .go,#menu .card .keys{grid-column:1/-1}#menu .keys{display:none}#menu h1{font-size:24px}#menu .row{margin:5px 0}#menu .sub{margin-bottom:6px}
+ #speed{padding:6px 12px;min-width:118px}#speed .v{font-size:36px}#speed .sub{font-size:12px;gap:8px}
+ #map{width:96px;height:96px}#stats{padding:4px 10px;font-size:12px;line-height:1.35}#stats b{font-size:13px}
+ #topbtns{top:auto;bottom:calc(10px + var(--safe-b));left:calc(50% - 150px);transform:none}
+ #aux{flex-direction:row;left:calc(50% + 2px);bottom:calc(10px + var(--safe-b))}#aux .cbtn,#gear .cbtn{width:40px;height:40px}#topbtns .cbtn{width:40px;height:40px}
+ #gear{flex-direction:row;right:auto;left:calc(50% + 134px);bottom:calc(10px + var(--safe-b))}
+ #vitals{bottom:auto;top:calc(8px + var(--safe-t));padding:4px 12px;font-size:12px}#vitals .meter{width:70px}
+ #toast{top:30%;font-size:22px}#tip{top:auto;bottom:calc(62px + var(--safe-b));font-size:12px}
+ .handle{width:92px;height:92px}#bPedal,#bBrake{width:66px;height:66px;bottom:calc(16px + var(--safe-b))}#bPedal{right:calc(112px + var(--safe-r))}#bBrake{left:calc(112px + var(--safe-l))}
+}
+</style>
+<canvas id="gl"></canvas>
+<div id="vign"></div><div id="speedfx"></div><div id="crash"></div>
+
+<div id="hud" class="hidden">
+  <div id="speed" class="glass"><div><span class="v" id="vSpeed">0</span><span class="u">কিমি/ঘ</span></div><div id="spdbar"><i></i></div>
+    <div class="sub"><span>গিয়ার <b id="vGear">4</b>/10</span><span>ক্যাডেন্স <b id="vCad">0</b></span><span>ঢাল <b id="vGrade">0</b>%</span></div></div>
+  <div id="right"><div id="map" class="glass"><canvas id="mapc" width="296" height="296"></canvas></div>
+    <div id="stats" class="glass">ল্যাপ <b id="vLap">1</b> · <b id="vTime">0:00</b><br>দূরত্ব <b id="vDist">0</b> মি · সেরা <b id="vBest">--</b><br>স্কোর <b id="vScore">0</b></div></div>
+  <div id="vitals" class="glass"><span>শক্তি <b id="vPow">0</b>W</span><div class="meter"><i id="vSta"></i></div><span>স্ট্যামিনা</span><span>♥ <b id="vHr">70</b></span></div>
+  <div id="toast"></div><div id="tip" class="glass"></div>
+</div>
+
+<div id="ctl" class="hidden">
+  <div id="topbtns">
+    <div class="cbtn glass" id="bCam" title="C"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></div>
+    <div class="cbtn glass" id="bLook" title="V"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7z"/><circle cx="12" cy="12" r="2.8"/></svg></div>
+    <div class="cbtn glass" id="bPause" title="P"><svg class="ic" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+  </div>
+  <div id="aux"><div class="cbtn glass" id="bBell"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21a2 2 0 004 0"/></svg></div>
+    <div class="cbtn glass" id="bLight"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="4"/><path d="M14 8l7-3M14 12h7M14 16l7 3"/></svg></div>
+    <div class="cbtn glass" id="bTuck"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l8-6 5 2 5-2M4 19h16"/></svg></div></div>
+  <div id="gear"><div class="cbtn glass" id="bUp">+</div><div class="cbtn glass" id="bDn">−</div></div>
+  <div class="cbtn glass" id="bBrake"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16v.5"/></svg><span>ব্রেক</span></div>
+  <div class="cbtn glass" id="bPedal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 9V3M12 15v6M9 12H3M15 12h6"/></svg><span id="pedLbl">প্যাডেল</span></div>
+  <!-- left & right handlebars -->
+  <div class="cbtn glass handle" id="hL" aria-label="বাম হ্যান্ডেল"><svg viewBox="0 0 100 100"><g transform="translate(100,0) scale(-1,1)"><use href="#hb"/></g></svg></div>
+  <div class="cbtn glass handle" id="hR" aria-label="ডান হ্যান্ডেল"><svg viewBox="0 0 100 100"><use href="#hb"/></svg></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="gTube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7280"/><stop offset=".5" stop-color="#2b2f38"/><stop offset="1" stop-color="#12141a"/></linearGradient>
+  <linearGradient id="gHood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f4b"/><stop offset="1" stop-color="#101217"/></linearGradient>
+  <g id="hb"> <!-- right-hand drop-bar end, seen from the rider -->
+    <path d="M16 84 C10 54 28 34 58 32 L74 31" fill="none" stroke="url(#gTube)" stroke-width="11" stroke-linecap="round"/>
+    <path d="M16 84 C10 54 28 34 58 32 L74 31" fill="none" stroke="#9aa3b2" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>
+    <path d="M60 24 Q84 18 90 34 L88 52 Q84 58 76 54 L66 42 Z" fill="url(#gHood)" stroke="#5b6270" stroke-width="1.4"/>
+    <path d="M86 46 Q94 66 84 82" fill="none" stroke="#d5dae2" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M70 21 h14" stroke="#ff8a2a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M50 90 l-13 -8 v16 z" fill="#ff8a2a" opacity=".95"/>
+  </g></defs></svg>
+
+<div id="loading"><div class="card glass"><h1><small>MOUNTAIN RIDE</small>পাহাড়ি সাইকেল রাইড</h1><p class="sub" id="loadTxt">মডেল লোড হচ্ছে…</p><div class="bar"><i id="loadBar"></i></div><p class="sub" style="font-size:13px;margin:0">টেরেইন, টানেল ও সাইকেলের ৩ডি মডেল বড় — প্রথমবার একটু সময় লাগবে।</p></div></div>
+
+<div id="menu" class="hidden"><div class="card glass"><h1><small>MOUNTAIN RIDE · POV</small>পাহাড়ি সাইকেল রাইড</h1><p class="sub">পাহাড়ি আঁকাবাঁকা রাস্তা থেকে টানেল পেরিয়ে — গাড়ির ভিড়ে সাবধানে চালান।</p>
+  <div class="row"><label>সময়</label><div class="seg" id="sTime"><button data-v="morning">সকাল</button><button data-v="noon" class="on">দুপুর</button><button data-v="sunset">বিকেল</button><button data-v="night">রাত</button></div></div>
+  <div class="row"><label>ক্যামেরা</label><div class="seg" id="sCam"><button data-v="0" class="on">POV (হাত)</button><button data-v="1">পিছন থেকে</button><button data-v="2">সামনের চাকা</button></div></div>
+  <div class="row"><label>প্যাডেল</label><div class="seg" id="sPed"><button data-v="manual">ম্যানুয়াল</button><button data-v="auto">অটো</button></div></div>
+  <div class="row"><label>ট্রাফিক</label><div class="seg" id="sTraffic"><button data-v="6">কম</button><button data-v="12" class="on">মাঝারি</button><button data-v="18">বেশি</button></div></div>
+  <div class="row"><label>কোয়ালিটি</label><div class="seg" id="sQ"><button data-v="auto" class="on">অটো</button><button data-v="high">উচ্চ</button><button data-v="mid">মাঝারি</button><button data-v="low">নিম্ন</button></div></div>
+  <div class="row"><label>কুয়াশা</label><input type="range" id="sMist" min="0" max="2.2" step="0.1" value="1"></div>
+  <button class="go" id="goBtn">রাইড শুরু করুন</button>
+  <div class="keys"><b>ডান/বাম হ্যান্ডেল</b><span>চেপে ধরুন = বাঁক · ছোট টিপ = হালকা ধাক্কা</span><b>W / ↑ / Space</b><span>প্যাডেল (অটো মোডে বুস্ট)</span><b>S / ↓</b><span>ব্রেক</span><b>A D / ← →</b><span>ডানে-বামে</span><b>Q E · Shift</b><span>গিয়ার নিচে/উপরে · শরীর নিচু (এরো)</span><b>C · V · B · L · R · P</b><span>ক্যামেরা · পিছনে তাকান · বেল · লাইট · রিস্টার্ট · বিরতি</span></div>
+  <p class="sub" style="font-size:12.5px;margin:12px 0 0">বাঁ-দিকে চলা রাস্তা (জাপান/বাংলাদেশের মতো)। গাড়িকে জায়গা দিন, ঢালে গতি সামলান।</p></div></div>
+
+<div id="pause" class="hidden"><div class="card glass"><h1>বিরতি</h1><p class="sub">রাইড থামানো আছে।</p><button class="go" id="resumeBtn">চালিয়ে যান</button><button class="go sec" id="restartBtn">শুরু থেকে আবার</button></div></div>
+<div id="fade"></div>
+<script type="importmap">{"imports":{"three":"./lib/three-build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+
+</body></html>
